@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garmin Performance</title>
+<meta name="description" content="Personlig dashboard for treningsform, helse og restitusjon fra Garmin-data">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23338ced'/%3E%3Cpath d='M6 18h5l3-8 4 13 3-7h5' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">G</div>
+        <div><h1>Garmin Performance</h1><small id="brand-sub">–</small></div>
+      </div>
+      <div class="controls">
+        <div class="seg" id="period" role="group" aria-label="Tidsperiode">
+          <button data-v="all">Alt</button><button data-v="12m">12 mnd</button><button data-v="6m">6 mnd</button>
+          <button data-v="3m">3 mnd</button><button data-v="30d">30 d</button><button data-v="7d">7 d</button>
+        </div>
+        <div class="seg" id="agg" role="group" aria-label="Oppløsning">
+          <button data-v="day">Dag</button><button data-v="week">Uke</button><button data-v="month">Måned</button>
+        </div>
+      </div>
+      <div class="update">
+        <span><span class="dot" id="upd-dot"></span><span class="label-long">Garmin-data hentet </span><span id="upd-time">–</span></span>
+        <button class="btn" id="refresh" title="Hent nye data fra Garmin og bygg dashboardet på nytt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span>Oppdater</span>
+        </button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Seksjoner">
+      <button data-tab="overview">Oversikt</button>
+      <button data-tab="running">Løping</button>
+      <button data-tab="cardio">Hjerte og kondisjon</button>
+      <button data-tab="sleep">Søvn og restitusjon</button>
+      <button data-tab="load">Treningsbelastning</button>
+      <button data-tab="corr">Sammenhenger</button>
+      <button data-tab="insights">Innsikter</button>
+      <button data-tab="data">Data og metode</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="banner"></div>
+
+  <!-- ============================================================ A. Oversikt -->
+  <section class="tab-panel" data-panel="overview">
+    <div class="section-head"><h2>Min utvikling</h2><p id="ov-status"></p></div>
+    <div class="grid g4" id="kpis"></div>
+
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card"><div class="card-head"><div><h3>Største forbedringer</h3><div class="sub">Automatisk funnet i dataene – hele perioden</div></div></div><div class="insight-list" id="ov-improve"></div></div>
+      <div class="card"><div class="card-head"><div><h3>Følg med på</h3><div class="sub">Endringer som kan være verdt å se nærmere på</div></div></div><div class="insight-list" id="ov-watch"></div></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="ov-rel" data-title="Relativ utvikling siden start" data-sub="7-dagers glidende snitt, endring i % fra første uke i perioden" data-src="calc" data-zoom="1"
+           data-foot="For hvilepuls er nedgang det gunstige. Indeksering gjør at målinger med ulik enhet kan vises på samme akse."></div>
+      <div class="card">
+        <div class="card-head"><div><h3>Sammenlign perioder</h3><div class="sub">Snitt i to tidsvinduer</div></div>
+          <div class="right"><div class="seg" id="cmp-mode"><button data-v="month">1. vs. siste mnd</button><button data-v="q">3 vs. 3 mnd</button><button data-v="30">30 vs. 30 d</button></div></div></div>
+        <div id="ov-compare"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ B. Løping -->
+  <section class="tab-panel" data-panel="running">
+    <div class="section-head"><h2>Løpsutvikling</h2><p>Rolige turer og intervalløkter analyseres hver for seg</p></div>
+    <div class="card"><div class="stat-row" id="run-stats"></div></div>
+
+    <div class="section-head"><h2>Rolige turer – aerob effektivitet</h2><p>Løper du fortere ved samme puls?</p></div>
+    <div class="grid g2">
+      <div class="card" data-c="run-eff" data-title="Fart mot puls på rolige turer" data-sub="Store punkter = snitt per tur (løpedelen). Små punkter = hvert minutt. Farge = dato." data-src="calc" data-h="tall" data-foot-id="1"></div>
+      <div class="grid" style="grid-template-rows:auto auto">
+        <div class="card" data-c="run-ef" data-title="Effektivitetsfaktor (EF) per rolig tur" data-sub="Terrengjustert fart (m/min) ÷ snittpuls. Høyere = mer fart per pulsslag." data-src="calc" data-h="short" data-foot-id="1"></div>
+        <div class="card" data-c="run-band" data-title="Tempo ved samme puls" data-sub="Medianfart i minutter med puls innenfor samme 10-slags bånd" data-src="calc" data-h="short" data-foot-id="1"></div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="run-dec" data-title="Pulsdrift gjennom rolige turer" data-sub="Aerob decoupling: hvor mye fart per pulsslag faller fra første til andre halvdel" data-src="calc" data-h="short" data-foot-id="1"></div>
+      <div class="card" data-c="run-easyhr" data-title="Puls på rolige turer – er de faktisk rolige?" data-sub="Snittpuls i løpedelen, med Garmins sone 2 markert" data-src="calc" data-h="short" data-foot-id="1"></div>
+    </div>
+
+    <div class="section-head"><h2>Intervalløkter</h2><p>Sammenlignes bare innenfor samme protokoll</p></div>
+    <div class="grid g2">
+      <div class="card" data-c="int-pace" data-title="Snittfart i dragene per økt" data-sub="Terrengjustert der Garmin har det. Form på punktet = protokoll." data-src="calc" data-h="short" data-foot-id="1"></div>
+      <div class="card" data-c="int-hr" data-title="Puls i intervalløktene" data-sub="Snittpuls i dragene og makspuls i økta" data-src="garmin" data-h="short" data-foot-id="1"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="int-reps" data-title="Fart per drag" data-sub="Jevn fart = flat linje. Farge = dato (lys = nyest)." data-src="calc" data-select="proto" data-foot-id="1"></div>
+      <div class="card" data-c="run-cmp" data-title="Intervallfart mot rolig fart" data-sub="Snitt i dragene vs. løpedelen av rolige turer, min/km" data-src="calc" data-zoom="1" data-foot-id="1"></div>
+    </div>
+
+    <div class="section-head"><h2>Pulsforløp gjennom økta</h2><p>Velg en økt for å se puls og tempo sekund for sekund (10 s snitt)</p></div>
+    <div class="card">
+      <div class="card-head"><div><h3 id="ses-title">–</h3><div class="sub" id="ses-sub"></div></div><div class="right"><select class="sel" id="ses-select" aria-label="Velg økt"></select></div></div>
+      <div class="legend" id="lg-ses"></div>
+      <div class="chart short"><canvas id="c-ses-hr"></canvas></div>
+      <div class="chart xs" style="margin-top:6px"><canvas id="c-ses-pace"></canvas></div>
+      <div class="card-foot" id="f-ses"></div>
+    </div>
+
+    <div class="section-head"><h2>Volum og fordeling</h2></div>
+    <div class="grid g2">
+      <div class="card" data-c="run-weekkm" data-title="Løpsvolum per uke" data-sub="Kilometer, fordelt på økttype" data-src="garmin" data-h="short" data-foot-id="1"></div>
+      <div class="card" data-c="run-weekn" data-title="Løpeøkter per uke" data-sub="Antall økter, fordelt på økttype" data-src="garmin" data-h="short" data-foot-id="1"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="run-dist" data-title="Distanse og varighet per økt" data-sub="Søyle = km. Varighet i verktøytips." data-src="garmin" data-h="short"></div>
+      <div class="card"><div class="card-head"><div><h3>Fordeling rolig / intervall</h3><div class="sub">Andel av økter, distanse og tid i valgt periode</div></div><div class="right"><span class="badge garmin">Garmin</span></div></div><div id="run-split"></div></div>
+    </div>
+
+    <div class="section-head"><h2>Alle løpeøkter</h2><p>Nyeste først</p></div>
+    <div class="card"><div class="table-wrap" id="run-table"></div></div>
+  </section>
+
+  <!-- ============================================================ C. Hjerte -->
+  <section class="tab-panel" data-panel="cardio">
+    <div class="section-head"><h2>Hjerte og kondisjon</h2><p>Prikker = enkeltdager, linjer = glidende snitt (kortsiktig vs. langsiktig)</p></div>
+    <div class="grid g2">
+      <div class="card" data-c="rhr" data-title="Hvilepuls" data-sub="bpm" data-src="garmin" data-zoom="1" data-foot-id="1"></div>
+      <div class="card" data-c="hrv" data-title="HRV om natten" data-sub="ms (RMSSD-basert snitt). Grått bånd = Garmins normalområde for deg." data-src="garmin" data-zoom="1" data-foot-id="1"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="vo2" data-title="VO2 max" data-sub="ml/kg/min – Garmin-estimat, oppdateres etter løpeøkter" data-src="garmin" data-zoom="1" data-foot-id="1"></div>
+      <div class="card" data-c="trhr" data-title="Puls under trening" data-sub="Snittpuls (fylt) og makspuls (ring) per økt" data-src="garmin" data-foot-id="1"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="hrdrop" data-title="Pulsrestitusjon i intervallpausene" data-sub="Fall fra topp ved slutten av draget til slutten av pausen (bpm)" data-src="calc" data-foot-id="1"></div>
+      <div class="card" data-c="sleephr" data-title="Snittpuls under søvn" data-sub="bpm – et roligere alternativ til hvilepuls" data-src="garmin" data-zoom="1" data-foot-id="1"></div>
+    </div>
+    <div class="section-head"><h2>Belastning, hvilepuls og HRV</h2><p>Samme tidsakse, hver måling på egen skala</p></div>
+    <div class="grid g3">
+      <div class="card" data-c="cm-load" data-title="Treningsbelastning" data-sub="TRIMP per uke" data-src="calc" data-h="xs"></div>
+      <div class="card" data-c="cm-rhr" data-title="Hvilepuls" data-sub="ukesnitt, bpm" data-src="garmin" data-h="xs"></div>
+      <div class="card" data-c="cm-hrv" data-title="HRV" data-sub="ukesnitt, ms" data-src="garmin" data-h="xs"></div>
+    </div>
+    <div class="card" style="margin-top:var(--gap)" id="cardio-corr"></div>
+  </section>
+
+  <!-- ============================================================ D. Søvn -->
+  <section class="tab-panel" data-panel="sleep">
+    <div class="section-head"><h2>Søvn og restitusjon</h2><p>Natten tilhører datoen du våknet</p></div>
+    <div class="card"><div class="stat-row" id="sleep-stats"></div></div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card span2" data-c="sleep-stages" data-title="Søvnlengde og søvnfaser" data-sub="Timer per natt. Stiplet linje = Garmins anbefalte søvnlengde for deg." data-src="garmin" data-h="tall" data-zoom="1" data-foot-id="1"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="sleep-score" data-title="Søvnscore" data-sub="0–100" data-src="garmin" data-zoom="1" data-foot-id="1"></div>
+      <div class="card" data-c="sleep-times" data-title="Leggetid og oppvåkning" data-sub="Søyle = fra innsovning til oppvåkning" data-src="garmin" data-foot-id="1"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="bb" data-title="Body Battery" data-sub="Ved oppvåkning, ladet i løpet av natten og dagens laveste" data-src="garmin" data-zoom="1" data-foot-id="1"></div>
+      <div class="card" data-c="stress" data-title="Stressnivå" data-sub="Snitt per dag (0–100), Garmin" data-src="garmin" data-zoom="1" data-foot-id="1"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="sleep-dow" data-title="Søvnscore per ukedag" data-sub="Snitt, med antall netter" data-src="garmin" data-h="short" data-foot-id="1"></div>
+      <div class="card"><div class="card-head"><div><h3>Etter treningsdag vs. etter hviledag</h3><div class="sub">Påvirker trening søvnen og restitusjonen natten etter?</div></div><div class="right"><span class="badge calc">Beregnet</span></div></div><div id="sleep-groups"></div></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ E. Belastning -->
+  <section class="tab-panel" data-panel="load">
+    <div class="section-head"><h2>Treningsbelastning</h2><p>Forerunner 165 gir ikke Garmins treningsbelastning – den er beregnet fra pulsdata (TRIMP)</p></div>
+    <div class="card"><div class="stat-row" id="load-stats"></div></div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card span2" data-c="load-daily" data-title="Daglig belastning, akutt og kronisk" data-sub="Søyler = TRIMP per dag. Linjer = 7-dagers (akutt) og 42-dagers (kronisk) eksponentielt snitt." data-src="calc" data-zoom="1" data-foot-id="1"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="load-week" data-title="Ukentlig belastning" data-sub="Sum TRIMP per uke" data-src="calc" data-h="short" data-foot-id="1"></div>
+      <div class="card" data-c="load-time" data-title="Treningstid per uke" data-sub="Minutter, fordelt på økttype" data-src="garmin" data-h="short"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="load-zones" data-title="Intensitetsfordeling" data-sub="Andel løpetid i Garmins pulssoner per uke" data-src="garmin" data-h="short" data-foot-id="1"></div>
+      <div class="card" data-c="load-im" data-title="Intensitetsminutter (hele døgnet)" data-sub="Moderat + 2 × høy, per uke. Linje = WHO-anbefaling 150." data-src="garmin" data-h="short" data-foot-id="1"></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card" data-c="load-rest" data-title="Restitusjon mellom øktene" data-sub="Hviledager før hver økt" data-src="calc" data-h="short" data-foot-id="1"></div>
+      <div class="card" data-c="load-perf" data-title="Belastning før økta mot prestasjon" data-sub="TRIMP siste 7 dager før økta vs. prestasjonsindeks" data-src="calc" data-h="short" data-foot-id="1"></div>
+    </div>
+    <div class="card" style="margin-top:var(--gap)"><div class="card-head"><div><h3>Perioder med redusert aktivitet</h3><div class="sub">Opphold på 6+ dager uten løping, og uker med under halvparten av normalt volum</div></div></div><div id="load-gaps"></div></div>
+  </section>
+
+  <!-- ============================================================ F. Sammenhenger -->
+  <section class="tab-panel" data-panel="corr">
+    <div class="banner info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <div><b>Korrelasjon er ikke årsak.</b> To målinger kan følge hverandre fordi en tredje ting (sykdom, skoleperiode, vær) påvirker begge. Hver sammenheng vises med antall datapunkter (n), 95 % konfidensintervall og p-verdi. Med under 8 datapunkter vises ingen konklusjon. Beregnet på hele perioden.</div></div>
+    <div class="grid g2">
+      <div class="card"><div class="card-head"><div><h3>Korrelasjonsmatrise – daglige målinger</h3><div class="sub">Spearman ρ. Tall i ruten = ρ. Blek rute = under 8 felles dager.</div></div><div class="right"><span class="badge calc">Beregnet</span></div></div><div id="corr-matrix"></div></div>
+      <div class="card"><div class="card-head"><div><h3>Gruppesammenligninger</h3><div class="sub">Forskjell i snitt med 95 % KI (Welch t-test)</div></div><div class="right"><span class="badge calc">Beregnet</span></div></div><div id="corr-groups"></div></div>
+    </div>
+    <div class="section-head"><h2>Daglige sammenhenger</h2><p>Hvert punkt er én dag/natt</p></div>
+    <div class="grid g3" id="corr-daily"></div>
+    <div class="section-head"><h2>Restitusjon før økta mot prestasjon</h2><p>Prestasjonsindeks = hvor god økta var sammenlignet med andre økter av samme type (z-score)</p></div>
+    <div class="grid g3" id="corr-runs"></div>
+  </section>
+
+  <!-- ============================================================ G. Innsikter -->
+  <section class="tab-panel" data-panel="insights">
+    <div class="section-head"><h2>Personlige innsikter</h2><p>Generert fra dataene ved hver oppdatering – ingen faste tekster</p></div>
+    <div class="grid g2">
+      <div class="insight-list" id="ins-all"></div>
+      <div class="card method"><h3>Slik lages innsiktene</h3>
+        <ul>
+          <li><b>Trender</b> i daglige målinger rapporteres bare når 95 %-konfidensintervallet for den lineære trenden ikke inneholder null, og det finnes minst 14 målinger.</li>
+          <li><b>Løpsfunn</b> sammenligner bare økter av samme type (rolig tur eller samme intervallprotokoll), og fart vurderes alltid sammen med puls.</li>
+          <li><b>Sammenhenger</b> tas med når p &lt; 0,05 og n ≥ 8.</li>
+          <li><b>Konfidens</b>: høy = p &lt; 0,01 og n ≥ 20 · middels = p &lt; 0,05 og n ≥ 8 · lav = ellers (få datapunkter eller usikker trend).</li>
+          <li>Funnene rangeres etter størrelse og sikkerhet, og de 10 viktigste vises.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ Data -->
+  <section class="tab-panel" data-panel="data">
+    <div class="section-head"><h2>Datagrunnlag</h2></div>
+    <div class="grid g2">
+      <div class="card"><div class="card-head"><div><h3>Dekning per måling</h3><div class="sub">Dager med data av alle dager siden klokka ble tatt i bruk</div></div></div><div class="table-wrap" id="data-coverage"></div></div>
+      <div class="card"><div class="card-head"><div><h3>Oppdatering</h3><div class="sub" id="data-upd-sub"></div></div></div><div id="data-update"></div></div>
+    </div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card"><div class="card-head"><div><h3>Garmin-målinger og egne beregninger</h3></div></div><div class="table-wrap" id="data-sources"></div></div>
+      <div class="card method" id="data-methods"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><h3 id="modal-title"></h3><div id="modal-body"></div><div class="actions" id="modal-actions"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/vendor/chart.umd.min.js"></script>
+<script src="assets/vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="assets/vendor/hammer.min.js"></script>
+<script src="assets/vendor/chartjs-plugin-zoom.min.js"></script>
+<script src="assets/vendor/chartjs-plugin-annotation.min.js"></script>
+<script src="data/dashboard-data.js"></script>
+<script src="assets/boot.js"></script>
+</body>
+</html>

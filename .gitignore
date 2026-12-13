@@ -1,0 +1,11 @@
+# Hviteliste: bare appen og den krypterte datafila publiseres.
+/*
+!/.gitignore
+!/index.html
+!/sw.js
+!/manifest.webmanifest
+!/icons/
+!/assets/
+!/data/
+/data/*
+!/data/dashboard-data.enc.json
